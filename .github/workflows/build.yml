@@ -25,7 +25,7 @@ jobs:
     concurrency:
       group: ipad-simulator-${{ github.ref }}
       cancel-in-progress: true
-    runs-on: ${{ inputs.runner && inputs.runner || fromJSON(vars.IPAD_RUNNER_LABELS || '"xcode-27-xlarge"') }}
+    runs-on: ${{ inputs.runner && inputs.runner || fromJSON(vars.IPAD_RUNNER_LABELS || '"xcode-27"') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
