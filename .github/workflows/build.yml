@@ -32,6 +32,23 @@ jobs:
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/ipad-browser-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             CODE_SIGNING_ALLOWED=NO build
+      - name: Launch on an iPad simulator
+        run: |
+          device_type="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print(next(d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if d["name"].startswith("iPad Pro") and "M4" in d["name"]))')"
+          runtime="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print(next(r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-27-")))')"
+          simulator="$(xcrun simctl create "iPad Browser CI $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$runtime")"
+          printf '%s\n' "$simulator" > "$RUNNER_TEMP/ipad-browser-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/booted-simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          app="$RUNNER_TEMP/ipad-browser-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/Build/Products/Debug-iphonesimulator/iPadBrowser.app"
+          xcrun simctl install "$simulator" "$app"
+          xcrun simctl launch --terminate-running-process "$simulator" com.amasalesusa.iPadBrowser
       - name: Remove build products
         if: always()
-        run: rm -rf -- "$RUNNER_TEMP/ipad-browser-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        run: |
+          build_dir="$RUNNER_TEMP/ipad-browser-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          if [ -f "$build_dir/booted-simulator" ]; then
+            simulator="$(cat "$build_dir/booted-simulator")"
+            xcrun simctl shutdown "$simulator" || true
+            xcrun simctl delete "$simulator" || true
+          fi
+          rm -rf -- "$build_dir"
