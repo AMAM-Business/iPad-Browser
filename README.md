@@ -1,0 +1,23 @@
+# iPad Browser
+
+A small SwiftUI browser for iPadOS 27 on Apple Silicon iPads. Open `iPadBrowser.xcodeproj` in Xcode 27, then run the **iPadBrowser** scheme on an iPad simulator. For an iPad, choose your team in **Signing & Capabilities**, select your device, and run. The project uses a static bundle identifier and requires no added entitlements.
+
+## Current build
+
+The browser has address and search entry, back and forward, reload and stop, multiple tabs, private tabs, local bookmarks and history, and Web Inspector in debug builds. SwiftUI's window scene provides the shell for iPad multitasking. Verify window behavior and signing on a device before distribution.
+
+Image blocking is an early preview. The browser waits for the WebKit rule list before creating any tab. The rules block resources WebKit identifies as images, media, fonts, or SVG documents and hide common media elements. The navigation delegate blocks non-HTTP(S) navigation, embedded document responses, and top-level MIME types other than HTML and plain text. Website JavaScript is disabled, so sites that depend on JavaScript can fail or show a reduced page. The browser has no unfiltered toggle.
+
+## Design and known limits
+
+The app calls `ImageFilterEngine.shared.attach(to:)` for each WebKit configuration. `ImageFilterKit` owns the preflight checks and shares a cached compiled rule list across windows. Keeping that dependency local lets the Xcode project build without fetching third-party packages.
+
+WebKit request rules and element hiding cover a subset of visual content. They do not establish zero-leak filtering for arbitrary HTML or CSS. CSS can itself draw content, and element hiding alone is insufficient proof of pre-paint coverage. HTTPS interception, per-image scanning, a certificate trust flow, downloads, PDF viewing, and real classification remain future milestones. Keep the preview out of use cases that require a zero-leak guarantee. Private tabs isolate website storage from regular tabs and omit local history and bookmarks. The app does not persist open tabs across launches.
+
+## Build and verification
+
+GitHub runs one workflow with one iPad simulator build job, on code changes to `main` and by manual dispatch. The hosted Apple Silicon `xcode-27` queue is the default. To use a pool of isolated Apple Silicon runners, give every eligible Xcode 27 runner the same `ipad-xcode-27` label and set the repository Actions variable `IPAD_RUNNER_LABELS` to `["self-hosted","macOS","ARM64","ipad-xcode-27"]`. GitHub assigns the single pending job to one matching idle runner. Use hosted runners for this public repository unless the self-hosted runners are isolated from personal data and credentials. The workflow cancels superseded builds, cleans temporary build products, skips documentation-only pushes, and stores no build artifacts or caches.
+
+For device acceptance, check navigation, tab isolation, private history exclusion, bookmarks, split view, and cold launch. Exercise image elements, CSS images, inline SVG, data URLs, canvas, frames, and direct image URLs on a controlled fixture. Record actual first-paint behavior and latency on an iPad Pro M4 or newer before reporting coverage or performance.
+
+Update this README with each change that affects capabilities, build setup, limitations, or verification.
