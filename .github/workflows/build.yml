@@ -14,12 +14,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ipad-build-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
+    concurrency:
+      group: ipad-simulator-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ${{ fromJSON(vars.IPAD_RUNNER_LABELS || '"xcode-27"') }}
     timeout-minutes: 20
     steps:
